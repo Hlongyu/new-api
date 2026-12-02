@@ -32,6 +32,7 @@ export function ApiKeysDialogs() {
   return (
     <>
       <ApiKeysMutateDrawer
+        key={open === 'update' ? currentRow?.id : 'create'}
         open={open === 'create' || open === 'update'}
         onOpenChange={(isOpen) => !isOpen && setOpen(null)}
         currentRow={open === 'update' ? currentRow || undefined : undefined}

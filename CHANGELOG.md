@@ -1,5 +1,11 @@
 # Changelog
 
+## [custom-v1.0.39] - 2026-12-02
+
+### Fixed
+
+- Open each API key in its own edit form so the previous key’s expiration date does not appear while the selected key is loading.
+
 ## [custom-v1.0.35] - 2026-11-09
 
 ### Fixed

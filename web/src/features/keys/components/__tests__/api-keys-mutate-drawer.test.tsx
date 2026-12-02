@@ -57,10 +57,12 @@ const { act } = await import('react')
 const { createRoot } = await import('react-dom/client')
 const { createInstance } = await import('i18next')
 const { I18nextProvider, initReactI18next } = await import('react-i18next')
-const { QueryClient, QueryClientProvider } =
+const { QueryClient, QueryClientProvider, notifyManager, defaultScheduler } =
   await import('@tanstack/react-query')
 const { api } = await import('@/lib/api')
-const { ApiKeysProvider } = await import('../api-keys-provider')
+const { apiKeySchema } = await import('../../types')
+const { ApiKeysDialogs } = await import('../api-keys-dialogs')
+const { ApiKeysProvider, useApiKeys } = await import('../api-keys-provider')
 const { ApiKeysMutateDrawer } = await import('../api-keys-mutate-drawer')
 
 const i18n = createInstance()
@@ -77,6 +79,7 @@ reactTestGlobals.IS_REACT_ACT_ENVIRONMENT = true
 type ApiMethod = (url: string, data?: unknown) => Promise<{ data: unknown }>
 type MockableApi = {
   get: ApiMethod
+  put: ApiMethod
   post: ApiMethod
 }
 type RenderedDrawer = {
@@ -87,6 +90,7 @@ type RenderedDrawer = {
 
 const apiClient = api as unknown as MockableApi
 const originalGet = apiClient.get
+const originalPut = apiClient.put
 const originalPost = apiClient.post
 let renderedDrawer: RenderedDrawer | null = null
 
@@ -154,7 +158,9 @@ async function waitForCondition(
   })
 }
 
-async function renderCreateDrawer(): Promise<void> {
+async function renderDrawer(
+  content = <ApiKeysMutateDrawer open onOpenChange={() => undefined} />
+): Promise<void> {
   const host = document.createElement('div')
   document.body.append(host)
   const root = createRoot(host)
@@ -198,19 +204,18 @@ async function renderCreateDrawer(): Promise<void> {
     root.render(
       <QueryClientProvider client={queryClient}>
         <I18nextProvider i18n={i18n}>
-          <ApiKeysProvider>
-            <ApiKeysMutateDrawer open onOpenChange={() => undefined} />
-          </ApiKeysProvider>
+          <ApiKeysProvider>{content}</ApiKeysProvider>
         </I18nextProvider>
       </QueryClientProvider>
     )
   )
-  await act(async () =>
-    waitForCondition(() => {
-      const saveButton = findButton('Save changes', false)
-      return saveButton !== null && !saveButton.disabled
-    }, 'API key drawer did not finish initializing')
-  )
+}
+
+async function waitForDrawerReady() {
+  await waitForCondition(() => {
+    const saveButton = findButton('Save changes', false)
+    return saveButton !== null && !saveButton.disabled
+  }, 'API key drawer did not finish initializing')
 }
 
 function findButton(text: string, required: true): HTMLButtonElement
@@ -267,7 +272,9 @@ async function selectComboboxOption(
 }
 
 afterEach(async () => {
+  notifyManager.setScheduler(defaultScheduler)
   apiClient.get = originalGet
+  apiClient.put = originalPut
   apiClient.post = originalPost
   domWindow.localStorage.clear()
   if (renderedDrawer) {
@@ -287,7 +294,8 @@ describe('API keys mutate drawer Auto group integration', () => {
   test('inherits the root Auto order and sends an empty override for every batch-created key', async () => {
     const createdPayloads: Array<Record<string, unknown>> = []
     installApiFixtures(createdPayloads)
-    await renderCreateDrawer()
+    await renderDrawer()
+    await waitForDrawerReady()
 
     const groupTrigger = getControlByLabel<HTMLButtonElement>('Group')
     assert.equal(groupTrigger.textContent?.includes('auto'), true)
@@ -327,7 +335,8 @@ describe('API keys mutate drawer Auto group integration', () => {
   test('preserves an unsaved custom order and mode after Auto to ordinary to Auto changes', async () => {
     const createdPayloads: Array<Record<string, unknown>> = []
     installApiFixtures(createdPayloads)
-    await renderCreateDrawer()
+    await renderDrawer()
+    await waitForDrawerReady()
 
     const autoOrderControl = getControlByLabel<HTMLElement>('Auto group order')
     const addGroupTrigger = autoOrderControl.querySelector<HTMLButtonElement>(
@@ -368,4 +377,93 @@ describe('API keys mutate drawer Auto group integration', () => {
     )
     assert.deepEqual(createdPayloads[0]?.auto_groups, ['vip'])
   })
+})
+
+test('opening another key after saving never shows the previous expiry', async () => {
+  notifyManager.setScheduler(queueMicrotask)
+  const first = apiKeySchema.parse({
+    id: 1,
+    name: 'First',
+    key: '',
+    status: 1,
+    used_quota: 0,
+    remain_quota: 0,
+    unlimited_quota: true,
+    expired_time: -1,
+    created_time: 1,
+    accessed_time: 1,
+    model_limits_enabled: false,
+    group: 'default',
+  })
+  const second = { ...first, id: 2, name: 'Second' }
+  function Editor() {
+    const { setOpen, setCurrentRow } = useApiKeys()
+    return (
+      <>
+        {[first, second].map((row) => (
+          <button
+            type='button'
+            key={row.id}
+            onClick={() => {
+              setCurrentRow(row)
+              setOpen('update')
+            }}
+          >
+            Edit {row.name}
+          </button>
+        ))}
+        <ApiKeysDialogs />
+      </>
+    )
+  }
+  installApiFixtures([])
+  const get = apiClient.get
+  let releaseSecond!: () => void
+  const secondRequest = new Promise<void>((resolve) => {
+    releaseSecond = resolve
+  })
+  apiClient.get = async (url) => {
+    if (url === '/api/token/1') return { data: { success: true, data: first } }
+    if (url === '/api/token/2') {
+      await secondRequest
+      return { data: { success: true, data: second } }
+    }
+    return get(url)
+  }
+  const updates: unknown[] = []
+  apiClient.put = async (_url, payload) => {
+    updates.push(payload)
+    return { data: { success: true } }
+  }
+  await renderDrawer(<Editor />)
+  await act(async () => findButton('Edit First', true).click())
+  await waitForDrawerReady()
+  await act(async () => findButton('1 Day', true).click())
+  const previousDate = document
+    .querySelector('button[aria-label="Clear"]')
+    ?.parentElement?.querySelector('button')?.textContent
+  assert.match(previousDate ?? '', /\d{4}-\d{2}-\d{2}/)
+  await act(async () => findButton('Save changes', true).click())
+  assert.equal(updates.length, 1)
+  await act(async () => findButton('Edit Second', true).click())
+  assert.ok(previousDate)
+  assert.equal(
+    findButton(previousDate, false) === null,
+    true,
+    'Previous expiry visible while loading the second key'
+  )
+  await act(async () => releaseSecond())
+  await waitForDrawerReady()
+  assert.ok(findButton('Never expires', true))
+  await act(async () => findButton('Save changes', true).click())
+  assert.deepEqual(
+    updates.map((item) => {
+      const { id, expired_time } = item as { id: number; expired_time: number }
+      return [id, expired_time > 0 ? 'set' : expired_time]
+    }),
+    [
+      [1, 'set'],
+      [2, -1],
+    ]
+  )
 })
