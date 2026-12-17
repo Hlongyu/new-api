@@ -1,5 +1,12 @@
 {
   "translation": {
+    "Allowed users": "Разрешённые пользователи",
+    "Leave empty to allow every user.": "Оставьте пустым для доступа всем.",
+    "Select allowed users": "Выбор пользователей",
+    "Select users who can use this channel. Empty selection allows everyone.": "Выберите пользователей канала. Пустой список разрешает доступ всем.",
+    "Already bound": "Привязанные каналы",
+    "No channel bound in this group": "В группе нет привязанных каналов",
+    "Failed to load data": "Ошибка загрузки данных",
     "360": "360",
     "1000": "1000",
     "10000": "10000",

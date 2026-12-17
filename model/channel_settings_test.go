@@ -9,6 +9,17 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestChannelAvailabilityForUser(t *testing.T) {
+	channel := &Channel{}
+	assert.True(t, channel.IsAvailableForUser(1))
+
+	channel.AllowedUserIDs = []int{2, 7}
+	assert.False(t, channel.IsAvailableForUser(1))
+	assert.True(t, channel.IsAvailableForUser(2))
+	assert.True(t, channel.IsAvailableForUser(7))
+	assert.False(t, channel.IsAvailableForUser(0))
+}
+
 func TestChannelValidateSettingsRejectsInvalidHTTPTransport(t *testing.T) {
 	tests := []struct {
 		name    string

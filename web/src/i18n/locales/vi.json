@@ -1,5 +1,12 @@
 {
   "translation": {
+    "Allowed users": "Người dùng được phép",
+    "Leave empty to allow every user.": "Để trống để cho phép tất cả.",
+    "Select allowed users": "Chọn người dùng được phép",
+    "Select users who can use this channel. Empty selection allows everyone.": "Chọn người được phép dùng kênh này. Để trống để cho phép tất cả.",
+    "Already bound": "Kênh đã liên kết",
+    "No channel bound in this group": "Chưa liên kết kênh trong nhóm này",
+    "Failed to load data": "Không thể tải dữ liệu",
     "360": "360",
     "1000": "1000",
     "10000": "10000",

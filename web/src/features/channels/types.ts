@@ -35,6 +35,7 @@ export const channelInfoSchema = z.object({
 export type ChannelInfo = z.infer<typeof channelInfoSchema>
 
 export const channelSchema = z.object({
+  allowed_user_ids: z.array(z.number().int().positive()).max(500).nullish(),
   id: z.number(),
   type: z.number(),
   key: z.string(),

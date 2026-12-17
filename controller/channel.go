@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -475,6 +477,17 @@ func validateChannel(channel *model.Channel, isAdd bool) error {
 	if channel == nil {
 		return fmt.Errorf("channel cannot be empty")
 	}
+
+	if len(channel.AllowedUserIDs) > 500 {
+		return fmt.Errorf("allowed_user_ids cannot contain more than 500 users")
+	}
+	for _, id := range channel.AllowedUserIDs {
+		if id <= 0 || id > 2147483647 {
+			return fmt.Errorf("invalid allowed user ID")
+		}
+	}
+	sort.Ints(channel.AllowedUserIDs)
+	channel.AllowedUserIDs = slices.Compact(channel.AllowedUserIDs)
 
 	// 校验 channel settings
 	if err := channel.ValidateSettings(); err != nil {
@@ -1111,6 +1124,9 @@ func UpdateChannel(c *gin.Context) {
 	}
 	// 记录变更的字段名（语言无关的字段标识），密钥仅记录"已更换"绝不记录内容。
 	changedFields := make([]string, 0)
+	if !slices.Equal(channel.AllowedUserIDs, originChannel.AllowedUserIDs) {
+		changedFields = append(changedFields, "allowed_user_ids")
+	}
 	if channel.Models != originChannel.Models {
 		changedFields = append(changedFields, "models")
 	}

@@ -51,7 +51,7 @@ func Distribute() func(c *gin.Context) {
 				abortWithOpenAiMessage(c, http.StatusBadRequest, i18n.T(c, i18n.MsgDistributorInvalidChannelId))
 				return
 			}
-			if channel.Status != common.ChannelStatusEnabled {
+			if channel.Status != common.ChannelStatusEnabled || !channel.IsAvailableForUser(common.GetContextKeyInt(c, constant.ContextKeyUserId)) {
 				abortWithOpenAiMessage(c, http.StatusForbidden, i18n.T(c, i18n.MsgDistributorChannelDisabled))
 				return
 			}
@@ -111,7 +111,7 @@ func Distribute() func(c *gin.Context) {
 					if usingGroup == "auto" {
 						groups = service.GetRequestAutoGroups(c, common.GetContextKeyString(c, constant.ContextKeyUserGroup))
 					}
-					if loadErr == nil && pinned != nil && pinned.Status == common.ChannelStatusEnabled {
+					if loadErr == nil && pinned != nil && pinned.Status == common.ChannelStatusEnabled && pinned.IsAvailableForUser(common.GetContextKeyInt(c, constant.ContextKeyUserId)) {
 						for _, group := range groups {
 							if model.IsChannelEnabledForGroupModel(group, modelRequest.Model, pinned.Id) {
 								channel, selectGroup = pinned, group
@@ -131,7 +131,7 @@ func Distribute() func(c *gin.Context) {
 				if preferredChannelID, found := service.GetPreferredChannelByAffinity(c, modelRequest.Model, usingGroup); channel == nil && found {
 					affinityUsable := false
 					preferred, err := model.CacheGetChannel(preferredChannelID)
-					if err == nil && preferred != nil && preferred.Status == common.ChannelStatusEnabled &&
+					if err == nil && preferred != nil && preferred.Status == common.ChannelStatusEnabled && preferred.IsAvailableForUser(common.GetContextKeyInt(c, constant.ContextKeyUserId)) &&
 						channelSupportsRequestPath(preferred, c.Request.URL.Path, modelRequest.Model) {
 						if usingGroup == "auto" {
 							userGroup := common.GetContextKeyString(c, constant.ContextKeyUserGroup)

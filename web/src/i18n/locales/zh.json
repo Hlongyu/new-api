@@ -1,5 +1,12 @@
 {
   "translation": {
+    "Allowed users": "可用用户",
+    "Leave empty to allow every user.": "留空表示所有用户均可使用。",
+    "Select allowed users": "选择可用用户",
+    "Select users who can use this channel. Empty selection allows everyone.": "勾选允许使用此渠道的用户。清空选择后，所有用户均可使用。",
+    "Already bound": "已绑定渠道",
+    "No channel bound in this group": "本分组暂无绑定渠道",
+    "Failed to load data": "数据加载失败",
     "360": "360",
     "1000": "1000",
     "10000": "10000",

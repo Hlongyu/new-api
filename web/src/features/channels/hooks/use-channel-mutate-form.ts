@@ -44,6 +44,7 @@ type UseChannelMutateFormParams = {
 }
 
 const SENSITIVE_UPDATE_FIELDS = [
+  'allowed_user_ids',
   'type',
   'key',
   'base_url',

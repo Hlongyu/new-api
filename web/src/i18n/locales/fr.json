@@ -1,5 +1,12 @@
 {
   "translation": {
+    "Allowed users": "Utilisateurs autorisés",
+    "Leave empty to allow every user.": "Laisser vide pour autoriser tout le monde.",
+    "Select allowed users": "Choisir les utilisateurs autorisés",
+    "Select users who can use this channel. Empty selection allows everyone.": "Sélectionnez les utilisateurs autorisés à utiliser ce canal. Une sélection vide autorise tout le monde.",
+    "Already bound": "Canaux associés",
+    "No channel bound in this group": "Aucun canal associé dans ce groupe",
+    "Failed to load data": "Échec du chargement",
     "360": "360",
     "1000": "1000",
     "10000": "10000",

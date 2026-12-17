@@ -1,5 +1,12 @@
 {
   "translation": {
+    "Allowed users": "Allowed users",
+    "Leave empty to allow every user.": "Leave empty to allow every user.",
+    "Select allowed users": "Select allowed users",
+    "Select users who can use this channel. Empty selection allows everyone.": "Select users who can use this channel. Empty selection allows everyone.",
+    "Already bound": "Already bound",
+    "No channel bound in this group": "No channel bound in this group",
+    "Failed to load data": "Failed to load data",
     "360": "360",
     "1000": "1000",
     "10000": "10000",

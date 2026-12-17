@@ -174,6 +174,7 @@ import {
 import type { Channel } from '../../types'
 import { useChannels } from '../channels-provider'
 import { AdvancedCustomEditorDialog } from '../dialogs/advanced-custom-editor-dialog'
+import { AllowedUserDialog } from '../dialogs/allowed-user-dialog'
 import { FetchModelsDialog } from '../dialogs/fetch-models-dialog'
 import {
   MissingModelsConfirmationDialog,
@@ -619,6 +620,7 @@ export function ChannelMutateDrawer({
   )
   const canRevealChannelKey = currentUser?.role === ROLE.SUPER_ADMIN
   const [fetchModelsDialogOpen, setFetchModelsDialogOpen] = useState(false)
+  const [allowedUserDialogOpen, setAllowedUserDialogOpen] = useState(false)
   const [channelKey, setChannelKey] = useState<string | null>(null)
   const [isChannelKeyLoading, setIsChannelKeyLoading] = useState(false)
   const [isCodexCredentialRefreshing, setIsCodexCredentialRefreshing] =
@@ -3613,6 +3615,38 @@ export function ChannelMutateDrawer({
                               )}
                             />
                           </div>
+                          <div className='border-border/60 rounded-lg border p-4'>
+                            <FormField
+                              control={form.control}
+                              name='allowed_user_ids'
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>{t('Allowed users')}</FormLabel>
+                                  <FormDescription>
+                                    {t('Leave empty to allow every user.')}
+                                  </FormDescription>
+                                  <FormControl>
+                                    <Button
+                                      type='button'
+                                      variant='outline'
+                                      className='w-full justify-start font-normal'
+                                      disabled={sensitiveLocked}
+                                      onClick={() => {
+                                        setAllowedUserDialogOpen(true)
+                                      }}
+                                    >
+                                      {field.value.length > 0
+                                        ? t('{{count}} users selected', {
+                                            count: field.value.length,
+                                          })
+                                        : t('All users')}
+                                    </Button>
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
                         </div>
                       </ChannelModelsSection>
                     </div>
@@ -4240,9 +4274,7 @@ export function ChannelMutateDrawer({
                                         <SelectValue />
                                       </SelectTrigger>
                                     </FormControl>
-                                    <SelectContent
-                                      alignItemWithTrigger={false}
-                                    >
+                                    <SelectContent alignItemWithTrigger={false}>
                                       <SelectGroup>
                                         <SelectItem value='auto'>
                                           {t('Auto')}
@@ -4838,6 +4870,21 @@ export function ChannelMutateDrawer({
             : undefined
         }
       />
+
+      {allowedUserDialogOpen && !sensitiveLocked && (
+        <AllowedUserDialog
+          open={allowedUserDialogOpen}
+          onOpenChange={setAllowedUserDialogOpen}
+          group={currentGroups}
+          selectedUserIDs={form.watch('allowed_user_ids')}
+          onApply={(userIDs) => {
+            form.setValue('allowed_user_ids', userIDs, {
+              shouldDirty: true,
+              shouldValidate: true,
+            })
+          }}
+        />
+      )}
 
       <SecureVerificationDialog
         open={verificationOpen}

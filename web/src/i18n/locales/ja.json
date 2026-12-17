@@ -1,5 +1,12 @@
 {
   "translation": {
+    "Allowed users": "許可ユーザー",
+    "Leave empty to allow every user.": "未選択の場合は全員が利用できます。",
+    "Select allowed users": "許可ユーザーを選択",
+    "Select users who can use this channel. Empty selection allows everyone.": "このチャンネルを利用できるユーザーを選択してください。未選択の場合は全員が利用できます。",
+    "Already bound": "割り当て済み",
+    "No channel bound in this group": "このグループでは割り当てなし",
+    "Failed to load data": "読み込みに失敗しました",
     "360": "360",
     "1000": "1000",
     "10000": "10000",

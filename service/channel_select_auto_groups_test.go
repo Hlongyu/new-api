@@ -127,3 +127,31 @@ func TestCacheGetRandomSatisfiedChannelUsesTokenAutoGroupsWhenGlobalAutoIsEmpty(
 	assert.Equal(t, "default", selectedGroup)
 	assert.Equal(t, "default", common.GetContextKeyString(ctx, constant.ContextKeyAutoGroup))
 }
+
+func TestChannelUserRouting(t *testing.T) {
+	db := setupChannelSelectAutoGroupsTest(t)
+	for id := 1; id <= 3; id++ {
+		createChannelSelectAutoGroupsChannel(t, db, id, "gpt-pro", "gpt")
+		if id < 3 {
+			require.NoError(t, db.Model(&model.Channel{Id: id}).Updates(&model.Channel{AllowedUserIDs: []int{id}, Priority: common.GetPointer(int64(10))}).Error)
+			require.NoError(t, db.Model(&model.Ability{}).Where("channel_id = ?", id).Update("priority", 10).Error)
+		}
+	}
+	model.InitChannelCache()
+	for _, cache := range []bool{true, false} {
+		common.MemoryCacheEnabled = cache
+		for _, tc := range []struct{ user, retry, want int }{{1, 0, 1}, {2, 0, 2}, {3, 0, 3}, {0, 0, 3}, {1, 1, 3}, {2, 1, 3}} {
+			ctx, _ := gin.CreateTestContext(httptest.NewRecorder())
+			ctx.Set("id", tc.user)
+			ch, _, err := CacheGetRandomSatisfiedChannel(&RetryParam{Ctx: ctx, TokenGroup: "gpt-pro", ModelName: "gpt", Retry: &tc.retry})
+			require.NoError(t, err)
+			require.NotNil(t, ch)
+			assert.Equal(t, tc.want, ch.Id)
+		}
+	}
+	patch := model.Channel{Id: 1, AllowedUserIDs: []int{}}
+	require.NoError(t, patch.Update())
+	saved, err := model.GetChannelById(1, false)
+	require.NoError(t, err)
+	assert.True(t, saved.IsAvailableForUser(3))
+}

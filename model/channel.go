@@ -21,6 +21,7 @@ import (
 )
 
 type Channel struct {
+	AllowedUserIDs     []int   `json:"allowed_user_ids" gorm:"type:text;serializer:json"`
 	OwnerUserID        int     `json:"owner_user_id" gorm:"index"`
 	Id                 int     `json:"id"`
 	Type               int     `json:"type" gorm:"default:0"`
@@ -68,6 +69,24 @@ type ChannelInfo struct {
 	MultiKeyDisabledTime   map[int]int64         `json:"multi_key_disabled_time,omitempty"`   // key禁用时间列表，key index -> time
 	MultiKeyPollingIndex   int                   `json:"multi_key_polling_index"`             // 多Key模式下轮询的key索引
 	MultiKeyMode           constant.MultiKeyMode `json:"multi_key_mode"`
+}
+
+func (channel *Channel) IsAvailableForUser(userID int) bool {
+	if channel == nil {
+		return false
+	}
+	if len(channel.AllowedUserIDs) == 0 {
+		return true
+	}
+	if userID <= 0 {
+		return false
+	}
+	for _, allowedID := range channel.AllowedUserIDs {
+		if allowedID == userID {
+			return true
+		}
+	}
+	return false
 }
 
 type ChannelSortOptions struct {
@@ -351,7 +370,7 @@ func (channel *Channel) SaveWithoutKey() error {
 	if channel.Id == 0 {
 		return errors.New("channel ID is 0")
 	}
-	return DB.Omit("key").Save(channel).Error
+	return DB.Omit("key", "AllowedUserIDs").Save(channel).Error
 }
 
 func GetAllChannels(startIdx int, num int, selectAll bool, idSort bool, sortOptions ...ChannelSortOptions) ([]*Channel, error) {
